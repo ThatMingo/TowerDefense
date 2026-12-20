@@ -12,6 +12,7 @@ synth.enabled = saved.settings.sound;
 
 let selectedBuildType: TowerTypeId | null = 'dart';
 let inspectedTowerId: number | null = null;
+let hud: GameHud | null = null;
 
 function persistAll(): void {
   writeSave({
@@ -26,10 +27,10 @@ function persistAll(): void {
 }
 
 const sim = new GameSimulation(saved.meta, {
-  onStateChanged: () => hud.update(sim, synth.enabled),
+  onStateChanged: () => hud?.update(sim, synth.enabled),
   onMetaChanged: () => persistAll(),
   onGameOver: () => {
-    hud.showGameOver(sim);
+    hud?.showGameOver(sim);
   },
 });
 
@@ -56,31 +57,31 @@ const scene = new PastelScene(canvasWrap, {
   },
 });
 
-const hud = new GameHud({
+const hudInstance = new GameHud({
   onSelectBuildType: (type) => {
     selectedBuildType = type;
     if (type) {
       inspectedTowerId = null;
       scene.setSelectedTile(null);
       scene.hideRangeRing();
-      hud.setInspectedTower(null, sim);
+      hudInstance.setInspectedTower(null, sim);
     }
   },
   onSendWave: () => sim.startNextWave(),
   onToggleSpeed: () => {
     sim.speed = sim.speed === 1 ? 2 : sim.speed === 2 ? 3 : 1;
     persistAll();
-    hud.update(sim, synth.enabled);
+    hudInstance.update(sim, synth.enabled);
   },
   onToggleAuto: () => {
     sim.autoWave = !sim.autoWave;
     persistAll();
-    hud.update(sim, synth.enabled);
+    hudInstance.update(sim, synth.enabled);
   },
   onToggleSound: () => {
     synth.enabled = !synth.enabled;
     persistAll();
-    hud.update(sim, synth.enabled);
+    hudInstance.update(sim, synth.enabled);
   },
   onResetCam: () => scene.resetCamera(),
   onUpgradeTower: (towerId) => {
@@ -97,13 +98,13 @@ const hud = new GameHud({
     inspectedTowerId = null;
     scene.setSelectedTile(null);
     scene.hideRangeRing();
-    hud.setInspectedTower(null, sim);
+    hudInstance.setInspectedTower(null, sim);
   },
   onCloseInspector: () => {
     inspectedTowerId = null;
     scene.setSelectedTile(null);
     scene.hideRangeRing();
-    hud.setInspectedTower(null, sim);
+    hudInstance.setInspectedTower(null, sim);
   },
   onBuyMeta: (id) => {
     sim.buyMetaUpgrade(id);
@@ -113,8 +114,8 @@ const hud = new GameHud({
     scene.setSelectedTile(null);
     scene.hideRangeRing();
     sim.startNewRun(true);
-    hud.setInspectedTower(null, sim);
-    hud.showToast('New run started');
+    hudInstance.setInspectedTower(null, sim);
+    hudInstance.showToast('New run started');
   },
   onExportSave: () => {
     const code = exportSaveCode({
@@ -125,7 +126,7 @@ const hud = new GameHud({
     if (navigator.clipboard?.writeText) {
       navigator.clipboard
         .writeText(code)
-        .then(() => hud.showToast('Save code copied to clipboard'))
+        .then(() => hudInstance.showToast('Save code copied to clipboard'))
         .catch(() => window.prompt('Copy your save code:', code));
     } else {
       window.prompt('Copy your save code:', code);
@@ -136,7 +137,7 @@ const hud = new GameHud({
     if (!raw) return;
     const loaded = importSaveCode(raw);
     if (!loaded) {
-      hud.showToast('Invalid save code');
+      hudInstance.showToast('Invalid save code');
       return;
     }
     sim.meta = loaded.meta;
@@ -145,9 +146,10 @@ const hud = new GameHud({
     synth.enabled = loaded.settings.sound;
     persistAll();
     sim.startNewRun(false);
-    hud.showToast('Save imported!');
+    hudInstance.showToast('Save imported!');
   },
 });
+hud = hudInstance;
 
 function handleTileTap(coord: GridCoord): void {
   const existing = sim.getTowerAt(coord.x, coord.z);
@@ -155,7 +157,7 @@ function handleTileTap(coord: GridCoord): void {
     inspectedTowerId = existing.id;
     scene.setSelectedTile(coord);
     scene.showRangeRing(existing.x, existing.z, sim.getTowerRange(existing));
-    hud.setInspectedTower(existing.id, sim);
+    hudInstance.setInspectedTower(existing.id, sim);
     return;
   }
 
@@ -165,7 +167,7 @@ function handleTileTap(coord: GridCoord): void {
       inspectedTowerId = placed.id;
       scene.setSelectedTile(coord);
       scene.showRangeRing(placed.x, placed.z, sim.getTowerRange(placed));
-      hud.setInspectedTower(placed.id, sim);
+      hudInstance.setInspectedTower(placed.id, sim);
       return;
     }
   }
@@ -174,10 +176,10 @@ function handleTileTap(coord: GridCoord): void {
   inspectedTowerId = null;
   scene.setSelectedTile(null);
   scene.hideRangeRing();
-  hud.setInspectedTower(null, sim);
+  hudInstance.setInspectedTower(null, sim);
 }
 
-hud.update(sim, synth.enabled);
+hudInstance.update(sim, synth.enabled);
 
 // Main animation loop
 let lastTime = performance.now();
