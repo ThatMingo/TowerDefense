@@ -1,0 +1,7 @@
+services:
+  prism-spire:
+    build: .
+    container_name: prism-spire
+    ports:
+      - "8088:80"
+    restart: unless-stopped

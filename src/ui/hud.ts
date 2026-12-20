@@ -1,0 +1,280 @@
+import {
+  META_UPGRADES,
+  TOWER_LIST,
+  TOWERS_BY_ID,
+  getMetaUpgradeCost,
+  getTowerUpgradeCost,
+} from '../game/config';
+import type { GameSimulation } from '../game/simulation';
+import type { MetaUpgradeId, TowerTypeId } from '../game/types';
+
+export interface HudCallbacks {
+  onSelectBuildType: (type: TowerTypeId | null) => void;
+  onSendWave: () => void;
+  onToggleSpeed: () => void;
+  onToggleAuto: () => void;
+  onToggleSound: () => void;
+  onResetCam: () => void;
+  onUpgradeTower: (towerId: number) => void;
+  onCycleTarget: (towerId: number) => void;
+  onSellTower: (towerId: number) => void;
+  onCloseInspector: () => void;
+  onBuyMeta: (id: MetaUpgradeId) => void;
+  onNewRun: () => void;
+  onExportSave: () => void;
+  onImportSave: () => void;
+}
+
+export class GameHud {
+  private hudHearts = document.getElementById('hud-hearts')!;
+  private hudWave = document.getElementById('hud-wave')!;
+  private hudGold = document.getElementById('hud-gold')!;
+  private hudShards = document.getElementById('hud-shards')!;
+  private btnWaveAction = document.getElementById('btn-wave-action') as HTMLButtonElement;
+  private btnWorkshop = document.getElementById('btn-workshop') as HTMLButtonElement;
+  private btnSpeed = document.getElementById('btn-speed') as HTMLButtonElement;
+  private btnAuto = document.getElementById('btn-auto') as HTMLButtonElement;
+  private btnSound = document.getElementById('btn-sound') as HTMLButtonElement;
+  private btnResetCam = document.getElementById('btn-reset-cam') as HTMLButtonElement;
+
+  private dockItems = document.getElementById('dock-items')!;
+  private inspector = document.getElementById('inspector')!;
+  private inspName = document.getElementById('insp-name')!;
+  private inspMeta = document.getElementById('insp-meta')!;
+  private inspStats = document.getElementById('insp-stats')!;
+  private inspUpgrade = document.getElementById('insp-upgrade') as HTMLButtonElement;
+  private inspTarget = document.getElementById('insp-target') as HTMLButtonElement;
+  private inspSell = document.getElementById('insp-sell') as HTMLButtonElement;
+  private inspClose = document.getElementById('insp-close') as HTMLButtonElement;
+
+  private workshopDialog = document.getElementById('workshop-dialog') as HTMLDialogElement;
+  private workshopClose = document.getElementById('workshop-close') as HTMLButtonElement;
+  private wsShards = document.getElementById('ws-shards')!;
+  private wsBestWave = document.getElementById('ws-best-wave')!;
+  private wsSpireTier = document.getElementById('ws-spire-tier')!;
+  private wsUpgrades = document.getElementById('ws-upgrades')!;
+  private btnExport = document.getElementById('btn-export') as HTMLButtonElement;
+  private btnImport = document.getElementById('btn-import') as HTMLButtonElement;
+  private btnAscend = document.getElementById('btn-ascend') as HTMLButtonElement;
+
+  private gameoverDialog = document.getElementById('gameover-dialog') as HTMLDialogElement;
+  private goSummary = document.getElementById('go-summary')!;
+  private goWorkshop = document.getElementById('go-workshop') as HTMLButtonElement;
+  private goRestart = document.getElementById('go-restart') as HTMLButtonElement;
+
+  private toastEl = document.getElementById('toast')!;
+  private toastTimer: number | null = null;
+
+  private selectedBuildType: TowerTypeId | null = 'dart';
+  private inspectedTowerId: number | null = null;
+  private callbacks: HudCallbacks;
+
+  constructor(callbacks: HudCallbacks) {
+    this.callbacks = callbacks;
+    this.installLightDismissFallback();
+    this.buildDock();
+    this.bindEvents();
+  }
+
+  // Fallback for Safari where <dialog closedby="any"> is not yet supported
+  private installLightDismissFallback(): void {
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e: PointerEvent, dialog: HTMLDialogElement) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[closedby="any"]')) {
+        let pressedOutside = false;
+        dialog.addEventListener('pointerdown', (e) => {
+          pressedOutside = outside(e, dialog);
+        });
+        dialog.addEventListener('pointerup', (e) => {
+          if (pressedOutside && outside(e, dialog)) dialog.close();
+        });
+      }
+    }
+  }
+
+  private buildDock(): void {
+    this.dockItems.innerHTML = '';
+    for (const def of TOWER_LIST) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dock-card';
+      btn.dataset.tower = def.id;
+      btn.innerHTML = `
+        <span class="dock-swatch" style="background:${def.color}; border-color:${def.accentColor}"></span>
+        <span class="dock-name">${def.name}</span>
+        <span class="dock-cost">◆ ${def.cost}</span>
+      `;
+      btn.addEventListener('click', () => {
+        const next = this.selectedBuildType === def.id ? null : def.id;
+        this.setSelectedBuildType(next);
+        this.callbacks.onSelectBuildType(next);
+      });
+      this.dockItems.appendChild(btn);
+    }
+    this.setSelectedBuildType('dart');
+  }
+
+  private bindEvents(): void {
+    this.btnWaveAction.addEventListener('click', () => this.callbacks.onSendWave());
+    this.btnWorkshop.addEventListener('click', () => {
+      if (!this.workshopDialog.open) this.workshopDialog.showModal();
+    });
+    this.workshopClose.addEventListener('click', () => this.workshopDialog.close());
+
+    this.btnSpeed.addEventListener('click', () => this.callbacks.onToggleSpeed());
+    this.btnAuto.addEventListener('click', () => this.callbacks.onToggleAuto());
+    this.btnSound.addEventListener('click', () => this.callbacks.onToggleSound());
+    this.btnResetCam.addEventListener('click', () => this.callbacks.onResetCam());
+
+    this.inspClose.addEventListener('click', () => this.callbacks.onCloseInspector());
+    this.inspUpgrade.addEventListener('click', () => {
+      if (this.inspectedTowerId !== null) this.callbacks.onUpgradeTower(this.inspectedTowerId);
+    });
+    this.inspTarget.addEventListener('click', () => {
+      if (this.inspectedTowerId !== null) this.callbacks.onCycleTarget(this.inspectedTowerId);
+    });
+    this.inspSell.addEventListener('click', () => {
+      if (this.inspectedTowerId !== null) this.callbacks.onSellTower(this.inspectedTowerId);
+    });
+
+    this.btnExport.addEventListener('click', () => this.callbacks.onExportSave());
+    this.btnImport.addEventListener('click', () => this.callbacks.onImportSave());
+    this.btnAscend.addEventListener('click', () => {
+      this.workshopDialog.close();
+      this.callbacks.onNewRun();
+    });
+
+    this.goWorkshop.addEventListener('click', () => {
+      this.gameoverDialog.close();
+      this.workshopDialog.showModal();
+    });
+    this.goRestart.addEventListener('click', () => {
+      this.gameoverDialog.close();
+      this.callbacks.onNewRun();
+    });
+  }
+
+  public setSelectedBuildType(type: TowerTypeId | null): void {
+    this.selectedBuildType = type;
+    for (const el of this.dockItems.querySelectorAll<HTMLButtonElement>('.dock-card')) {
+      el.classList.toggle('active', el.dataset.tower === type);
+    }
+  }
+
+  public setInspectedTower(towerId: number | null, sim: GameSimulation): void {
+    this.inspectedTowerId = towerId;
+    this.renderInspector(sim);
+  }
+
+  public showGameOver(sim: GameSimulation): void {
+    this.goSummary.textContent = `Reached Wave ${sim.wave} · Earned ★ ${sim.runShardsEarned} Shards`;
+    if (!this.gameoverDialog.open) this.gameoverDialog.showModal();
+  }
+
+  public showToast(msg: string): void {
+    this.toastEl.textContent = msg;
+    this.toastEl.classList.remove('hidden');
+    if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => {
+      this.toastEl.classList.add('hidden');
+    }, 2400);
+  }
+
+  public update(sim: GameSimulation, soundEnabled: boolean): void {
+    this.hudHearts.textContent = `${sim.hearts}`;
+    this.hudWave.textContent = `${Math.max(1, sim.wave)}`;
+    this.hudGold.textContent = `${sim.gold.toLocaleString()}`;
+    this.hudShards.textContent = `${sim.meta.shards.toLocaleString()}`;
+
+    this.btnWaveAction.disabled = sim.waveActive || sim.gameOver;
+    this.btnWaveAction.textContent = sim.waveActive
+      ? `In Progress`
+      : sim.wave === 0
+      ? `Start Wave 1`
+      : `Send Wave ${sim.wave + 1}`;
+
+    this.btnSpeed.textContent = `${sim.speed}×`;
+    this.btnAuto.setAttribute('aria-pressed', String(sim.autoWave));
+    this.btnAuto.classList.toggle('active', sim.autoWave);
+    this.btnSound.setAttribute('aria-pressed', String(soundEnabled));
+    this.btnSound.classList.toggle('active', soundEnabled);
+
+    // Update affordability on dock
+    for (const el of this.dockItems.querySelectorAll<HTMLButtonElement>('.dock-card')) {
+      const id = el.dataset.tower as TowerTypeId;
+      const affordable = sim.gold >= TOWERS_BY_ID[id].cost;
+      el.classList.toggle('unaffordable', !affordable);
+    }
+
+    this.renderInspector(sim);
+    this.renderWorkshop(sim);
+  }
+
+  private renderInspector(sim: GameSimulation): void {
+    if (this.inspectedTowerId === null) {
+      this.inspector.classList.add('hidden');
+      return;
+    }
+    const tower = sim.towers.find((t) => t.id === this.inspectedTowerId);
+    if (!tower) {
+      this.inspectedTowerId = null;
+      this.inspector.classList.add('hidden');
+      return;
+    }
+
+    const def = TOWERS_BY_ID[tower.type];
+    const dmg = sim.getTowerDamage(tower);
+    const rate = sim.getTowerFireRate(tower);
+    const range = sim.getTowerRange(tower);
+    const synPct = Math.round((sim.getSynergyMultiplier(tower) - 1) * 100);
+    const upgCost = getTowerUpgradeCost(tower.type, tower.level);
+    const refund = Math.round(tower.totalInvested * 0.75);
+
+    this.inspName.textContent = def.name;
+    this.inspMeta.textContent = `Lv ${tower.level} · Synergy +${synPct}%`;
+    this.inspStats.textContent = `DMG ${dmg} · SPD ${rate.toFixed(1)}/s · RNG ${range.toFixed(1)}`;
+    this.inspUpgrade.textContent = `Upgrade (◆ ${upgCost})`;
+    this.inspUpgrade.disabled = sim.gold < upgCost;
+    this.inspTarget.textContent =
+      tower.targetMode === 'first' ? 'First' : tower.targetMode === 'strong' ? 'Strong' : 'Close';
+    this.inspSell.textContent = `Sell (+${refund})`;
+
+    this.inspector.classList.remove('hidden');
+  }
+
+  private renderWorkshop(sim: GameSimulation): void {
+    this.wsShards.textContent = `★ ${sim.meta.shards.toLocaleString()}`;
+    this.wsBestWave.textContent = `${sim.meta.bestWave}`;
+    this.wsSpireTier.textContent = `Tier ${sim.getSpireTier()}`;
+
+    this.wsUpgrades.innerHTML = '';
+    for (const def of META_UPGRADES) {
+      const lv = sim.meta.upgrades[def.id];
+      const maxed = lv >= def.maxLevel;
+      const cost = getMetaUpgradeCost(def.id, lv);
+      const canBuy = !maxed && sim.meta.shards >= cost;
+
+      const card = document.createElement('div');
+      card.className = 'ws-card';
+      card.innerHTML = `
+        <div class="ws-card-top">
+          <strong>${def.name}</strong>
+          <span class="ws-lv">Lv ${lv}/${def.maxLevel}</span>
+        </div>
+        <p class="ws-desc">${def.description}</p>
+        <div class="ws-card-bottom">
+          <span class="ws-effect">${def.formatEffect(lv)}</span>
+          <button type="button" class="btn-buy" ${canBuy ? '' : 'disabled'}>
+            ${maxed ? 'Maxed' : `★ ${cost}`}
+          </button>
+        </div>
+      `;
+      const btn = card.querySelector<HTMLButtonElement>('.btn-buy')!;
+      btn.addEventListener('click', () => this.callbacks.onBuyMeta(def.id));
+      this.wsUpgrades.appendChild(card);
+    }
+  }
+}
