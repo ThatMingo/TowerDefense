@@ -1,10 +1,10 @@
 export type TileKind = 'buildable' | 'lane' | 'spire' | 'decor';
 
-export type TowerTypeId = 'dart' | 'mortar' | 'frost' | 'prism';
+export type TowerTypeId = 'dart' | 'pulse' | 'mortar' | 'frost' | 'prism';
 
 export type TargetMode = 'first' | 'strong' | 'close';
 
-export type EnemyTypeId = 'cube' | 'octa' | 'dodeca' | 'boss';
+export type EnemyTypeId = 'cube' | 'octa' | 'dodeca' | 'cache' | 'boss';
 
 export type MetaUpgradeId =
   | 'spirePower'
@@ -23,12 +23,14 @@ export interface GridCoord {
 export interface TowerDefinition {
   id: TowerTypeId;
   name: string;
+  role: string;
   tagline: string;
   cost: number;
   upgradeBaseCost: number;
   damage: number;
   range: number; // in grid tiles
   fireRate: number; // shots per second
+  pulseAoe?: boolean; // true = 360-degree shockwave hitting all enemies in range
   splashRadius: number; // 0 for single target
   slowFactor: number; // 0 = no slow, e.g. 0.42 = 42% slow
   slowDuration: number; // seconds
@@ -75,6 +77,7 @@ export interface EnemyInstance {
 
 export interface ProjectileInstance {
   id: number;
+  sourceTowerId: number | null;
   fromX: number;
   fromY: number;
   fromZ: number;

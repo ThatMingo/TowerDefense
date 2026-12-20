@@ -52,16 +52,22 @@
         <button id="btn-reset-cam" class="ctrl-btn" type="button" title="Reset Camera">⌖</button>
       </div>
 
-      <!-- Tower Inspector Popover (shown when selecting a placed tower) -->
+      <!-- Tower Inspector Card (shown when selecting a placed tower) -->
       <aside id="inspector" class="inspector hidden" aria-label="Selected tower">
         <div class="inspector-head">
-          <div>
-            <div id="insp-name" class="insp-name">Ivory Dart</div>
-            <div id="insp-meta" class="insp-meta">Lv 1 · Synergy +0%</div>
+          <div class="insp-title-row">
+            <span id="insp-icon" class="card-icon" aria-hidden="true"></span>
+            <div>
+              <div class="card-title-line">
+                <span id="insp-name" class="insp-name">Ivory Dart</span>
+                <span id="insp-role" class="role-badge">Rapid Single</span>
+              </div>
+              <div id="insp-meta" class="insp-meta">Lv 1 · Synergy +0% · 0 kills</div>
+            </div>
           </div>
           <button id="insp-close" class="icon-close" type="button" aria-label="Close inspector">×</button>
         </div>
-        <div id="insp-stats" class="insp-stats"></div>
+        <div id="insp-stats" class="stat-grid"></div>
         <div class="inspector-actions">
           <button id="insp-upgrade" class="btn-primary" type="button">Upgrade</button>
           <button id="insp-target" class="btn-soft" type="button">First</button>
@@ -69,14 +75,25 @@
         </div>
       </aside>
 
-      <!-- Mobile Touch Build Preview Confirm Bar -->
+      <!-- Rich Build Preview Card (touch tap-to-preview) -->
       <div id="build-confirm" class="build-confirm hidden" aria-label="Confirm turret placement">
-        <div class="bc-info">
-          <div id="bc-name" class="bc-name">Ivory Dart</div>
-          <div id="bc-meta" class="bc-meta">Tap tile again or confirm · Synergy +0%</div>
+        <div class="bc-head">
+          <div class="insp-title-row">
+            <span id="bc-icon" class="card-icon" aria-hidden="true"></span>
+            <div>
+              <div class="card-title-line">
+                <span id="bc-name" class="bc-name">Ivory Dart</span>
+                <span id="bc-role" class="role-badge">Rapid Single</span>
+              </div>
+              <div id="bc-desc" class="bc-desc">Fires fast ceramic bolts at individual enemies.</div>
+            </div>
+          </div>
+          <button id="bc-cancel" class="icon-close" type="button" aria-label="Cancel placement">×</button>
         </div>
-        <button id="bc-place" class="btn-primary" type="button">Place ◆120</button>
-        <button id="bc-cancel" class="icon-close" type="button" aria-label="Cancel placement">×</button>
+        <div id="bc-stats" class="stat-grid"></div>
+        <div class="bc-actions">
+          <button id="bc-place" class="btn-primary btn-lg" type="button">Build Ivory Dart · ◆ 120</button>
+        </div>
       </div>
 
       <!-- Bottom Turret Dock -->
@@ -125,8 +142,8 @@
         </div>
       </dialog>
 
-      <!-- Game Over / Run Summary Dialog -->
-      <dialog id="gameover-dialog" class="modal-dialog" aria-labelledby="gameover-title">
+      <!-- Game Over / Run Summary Dialog (closedby="none" prevents accidental backdrop trap) -->
+      <dialog id="gameover-dialog" class="modal-dialog" closedby="none" aria-labelledby="gameover-title">
         <div class="modal-surface modal-compact">
           <h2 id="gameover-title">The Spire Rests</h2>
           <p id="go-summary" class="modal-subtitle">Reached Wave 1 · Earned ★ 0 Shards</p>

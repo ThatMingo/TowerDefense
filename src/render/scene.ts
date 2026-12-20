@@ -94,6 +94,7 @@ export class PastelScene {
   private cubeEnemyGeo = new THREE.BoxGeometry(0.44, 0.44, 0.44);
   private octaEnemyGeo = new THREE.OctahedronGeometry(0.3, 0);
   private dodecaEnemyGeo = new THREE.DodecahedronGeometry(0.34, 0);
+  private cacheEnemyGeo = new THREE.OctahedronGeometry(0.36, 0);
   private bossEnemyGeo = new THREE.IcosahedronGeometry(0.52, 0);
   private hpBgGeo = new THREE.PlaneGeometry(0.62, 0.1);
   private hpFillGeo = new THREE.PlaneGeometry(0.56, 0.065);
@@ -376,11 +377,11 @@ export class PastelScene {
     foundation.receiveShadow = true;
     this.spireGroup.add(foundation);
 
-    // 4 grand miniature stairs leading to the 4 lane entrances
+    // 4 grand miniature stairs leading UP into the 4 lane entrances
     const stairDirs = [
-      [0, -1.48, 0],
+      [0, -1.48, Math.PI],
       [1.48, 0, Math.PI / 2],
-      [0, 1.48, Math.PI],
+      [0, 1.48, 0],
       [-1.48, 0, -Math.PI / 2],
     ];
     for (const [sx, sz, rot] of stairDirs) {
@@ -568,6 +569,39 @@ export class PastelScene {
       barrel.position.set(0, 0.15, 0.24);
       barrel.castShadow = true;
       head.add(barrel);
+    } else if (tower.type === 'pulse') {
+      // Sculptural amber ceramic lantern + floating horizontal shockwave halo ring
+      const core = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.2, 0.28, 8),
+        new THREE.MeshStandardMaterial({
+          color: def.accentColor,
+          roughness: 0.45,
+          emissive: new THREE.Color('#E6C27A'),
+          emissiveIntensity: 0.25,
+        })
+      );
+      core.position.y = 0.14;
+      core.castShadow = true;
+      head.add(core);
+
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.18, 8), baseMat);
+      cap.position.y = 0.35;
+      cap.castShadow = true;
+      head.add(cap);
+
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(0.32, 0.045, 8, 20),
+        new THREE.MeshStandardMaterial({
+          color: '#E8C57B',
+          roughness: 0.4,
+          emissive: new THREE.Color('#E6C27A'),
+          emissiveIntensity: 0.3,
+        })
+      );
+      halo.rotation.x = Math.PI / 2;
+      halo.position.y = 0.18;
+      halo.castShadow = true;
+      head.add(halo);
     } else if (tower.type === 'mortar') {
       const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.42, 10), baseMat);
       tube.rotation.x = Math.PI / 4.2;
@@ -623,6 +657,8 @@ export class PastelScene {
     const colorHex =
       enemy.type === 'boss'
         ? PALETTE.enemyBoss
+        : enemy.type === 'cache'
+        ? PALETTE.enemyCache
         : enemy.type === 'dodeca'
         ? PALETTE.enemyDodeca
         : enemy.type === 'octa'
@@ -632,13 +668,17 @@ export class PastelScene {
     const baseColor = new THREE.Color(colorHex);
     const mat = new THREE.MeshStandardMaterial({
       color: baseColor.clone(),
-      roughness: 0.72,
-      metalness: 0.02,
+      roughness: enemy.type === 'cache' ? 0.38 : 0.72,
+      metalness: enemy.type === 'cache' ? 0.18 : 0.02,
+      emissive: enemy.type === 'cache' ? new THREE.Color('#E5C068') : new THREE.Color('#000000'),
+      emissiveIntensity: enemy.type === 'cache' ? 0.22 : 0,
     });
 
     const geo =
       enemy.type === 'boss'
         ? this.bossEnemyGeo
+        : enemy.type === 'cache'
+        ? this.cacheEnemyGeo
         : enemy.type === 'dodeca'
         ? this.dodecaEnemyGeo
         : enemy.type === 'octa'
@@ -736,6 +776,11 @@ export class PastelScene {
       barrel.rotation.x = Math.PI / 2;
       barrel.position.set(0, 0.68, 0.22);
       this.ghostGroup.add(barrel);
+    } else if (type === 'pulse') {
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 8, 20), mat);
+      halo.rotation.x = Math.PI / 2;
+      halo.position.y = 0.72;
+      this.ghostGroup.add(halo);
     } else if (type === 'mortar') {
       const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.42, 10), mat);
       tube.rotation.x = Math.PI / 4.2;
@@ -823,12 +868,12 @@ export class PastelScene {
         vis = this.createTowerVisual(t);
         this.towerVisuals.set(t.id, vis);
       }
-      if (t.type === 'frost' || t.type === 'prism') {
-        vis.head.rotation.y = elapsedSec * 1.5;
+      if (t.type === 'frost' || t.type === 'prism' || t.type === 'pulse') {
+        vis.head.rotation.y = elapsedSec * (t.type === 'pulse' ? 2.0 : 1.5);
       } else {
         vis.head.rotation.y = t.aimAngle;
       }
-      vis.head.scale.setScalar(1 + t.recoil * 0.09);
+      vis.head.scale.setScalar(1 + t.recoil * (t.type === 'pulse' ? 0.22 : 0.09));
     }
     for (const [id, vis] of this.towerVisuals) {
       if (!liveTowerIds.has(id)) {
@@ -853,9 +898,9 @@ export class PastelScene {
       const { wx, wz } = gridToWorld(e.x, e.z);
       vis.group.position.set(wx, -0.02, wz);
       vis.mesh.rotation.y = e.rotation;
-      if (e.type === 'octa' || e.type === 'boss') {
+      if (e.type === 'octa' || e.type === 'boss' || e.type === 'cache') {
         vis.mesh.position.y =
-          (e.type === 'boss' ? 0.54 : 0.29) + Math.sin(elapsedSec * 4 + e.id) * 0.05;
+          (e.type === 'boss' ? 0.54 : 0.34) + Math.sin(elapsedSec * 4.5 + e.id) * 0.06;
       }
 
       vis.mat.color.copy(vis.baseColor);

@@ -43,6 +43,15 @@ export class CeramicSynth {
         osc.start(t);
         osc.stop(t + 0.065);
         break;
+      case 'pulse':
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(320, t);
+        osc.frequency.exponentialRampToValueAtTime(160, t + 0.16);
+        gain.gain.setValueAtTime(0.055, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        osc.start(t);
+        osc.stop(t + 0.19);
+        break;
       case 'mortar':
         osc.type = 'sine';
         osc.frequency.setValueAtTime(210, t);

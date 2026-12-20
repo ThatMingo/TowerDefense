@@ -199,12 +199,12 @@ button.pill:active:not(:disabled) {
   left: 50%;
   transform: translateX(-50%);
   z-index: 10;
-  max-width: calc(100vw - 20px);
+  max-width: calc(100vw - 14px);
 }
 
 .dock-items {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   padding: 7px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -218,8 +218,8 @@ button.pill:active:not(:disabled) {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  min-width: 82px;
-  padding: 6px 10px 7px;
+  min-width: 74px;
+  padding: 6px 8px 7px;
   border-radius: 15px;
   border: 1.5px solid transparent;
   background: rgba(244, 238, 227, 0.72);
@@ -263,36 +263,39 @@ button.pill:active:not(:disabled) {
   position: fixed;
   bottom: max(16px, env(safe-area-inset-bottom));
   left: max(16px, env(safe-area-inset-left));
-  width: min(332px, calc(100vw - 24px));
-  padding: 12px 14px;
+  width: min(370px, calc(100vw - 20px));
+  padding: 14px 16px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border-radius: 22px;
   box-shadow: var(--shadow);
   backdrop-filter: blur(10px);
   z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .inspector.hidden {
   display: none;
 }
 
-/* Mobile Touch Build Preview Confirm Bar */
+/* Rich Build Preview Card */
 .build-confirm {
   position: fixed;
-  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 96px);
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 98px);
   left: 50%;
   transform: translateX(-50%);
-  width: min(356px, calc(100vw - 24px));
+  width: min(390px, calc(100vw - 20px));
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 14px 16px;
   background: var(--surface);
   border: 1.5px solid var(--sage);
-  border-radius: var(--radius-card);
+  border-radius: 22px;
   box-shadow: var(--shadow);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
   z-index: 12;
 }
 
@@ -300,57 +303,125 @@ button.pill:active:not(:disabled) {
   display: none;
 }
 
-.bc-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.bc-name {
-  font-size: 14px;
-  font-weight: 750;
-  color: var(--ink);
-}
-
-.bc-meta {
-  font-size: 11.5px;
-  color: var(--ink-muted);
-  margin-top: 1px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.inspector-head {
+.inspector-head,
+.bc-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px;
 }
 
-.insp-name {
-  font-size: 15px;
+.insp-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.card-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #f3ede2;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.insp-name,
+.bc-name {
+  font-size: 16px;
   font-weight: 750;
-}
-
-.insp-meta {
-  font-size: 12px;
-  color: var(--ink-muted);
-  margin-top: 2px;
-}
-
-.insp-stats {
-  font-size: 12px;
-  font-weight: 650;
   color: var(--ink);
-  margin: 8px 0 10px;
-  padding: 6px 10px;
-  background: rgba(244, 238, 227, 0.85);
-  border-radius: 10px;
+}
+
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ece6d9;
+  color: #6b5f52;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.insp-meta,
+.bc-desc {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  margin-top: 3px;
+  line-height: 1.35;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.stat-box {
+  background: rgba(244, 238, 227, 0.9);
+  border: 1px solid rgba(229, 219, 203, 0.8);
+  border-radius: 12px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat-k {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.stat-v {
+  font-size: 14px;
+  font-weight: 750;
+  color: var(--ink);
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.stat-bonus,
+.stat-next {
+  font-size: 11.5px;
+  font-weight: 750;
+  color: #4d7856;
+}
+
+.bc-actions {
+  display: flex;
+}
+
+.btn-primary.btn-lg {
+  width: 100%;
+  height: 44px;
+  font-size: 14.5px;
+  border-radius: 14px;
 }
 
 .inspector-actions {
   display: flex;
-  gap: 6px;
+  gap: 7px;
+}
+
+.inspector-actions button {
+  height: 40px;
+  font-size: 13px;
 }
 
 .inspector-actions .btn-primary {
@@ -362,7 +433,7 @@ button.pill:active:not(:disabled) {
 }
 
 .inspector-actions .btn-danger {
-  flex: 1.1;
+  flex: 1.05;
 }
 
 /* Buttons */
@@ -628,25 +699,27 @@ dialog.modal-dialog::backdrop {
     font-size: 12px;
   }
   .dock-items {
-    gap: 5px;
-    padding: 6px;
+    gap: 4px;
+    padding: 5px;
   }
   .dock-card {
-    min-width: 72px;
-    padding: 5px 6px 6px;
+    min-width: 64px;
+    padding: 5px 4px 6px;
   }
   .dock-name {
-    font-size: 10.5px;
+    font-size: 10px;
   }
-  .inspector {
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px);
-    padding: 10px 12px;
+  .dock-cost {
+    font-size: 10px;
   }
-  .btn-primary,
-  .btn-soft,
-  .btn-danger {
-    font-size: 11.5px;
+  .inspector,
+  .build-confirm {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 90px);
+    padding: 13px 14px;
+  }
+  .inspector-actions button {
+    font-size: 12.5px;
     padding: 0 8px;
-    height: 34px;
+    height: 40px;
   }
 }

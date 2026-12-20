@@ -20,6 +20,7 @@ import type {
 
 export type SoundEvent =
   | 'shoot'
+  | 'pulse'
   | 'mortar'
   | 'frost'
   | 'prism'
@@ -140,28 +141,43 @@ export class GameSimulation {
 
   public getSynergyMultiplier(tower: TowerInstance): number {
     const neighbors = this.getNeighborCount(tower.x, tower.z, tower.id);
-    const perNeighbor = tower.type === 'prism' ? 0.15 : 0.08;
+    const perNeighbor = tower.type === 'prism' ? 0.15 : tower.type === 'pulse' ? 0.1 : 0.08;
     return 1 + neighbors * perNeighbor;
   }
 
-  public getTowerDamage(tower: TowerInstance): number {
+  public getTowerDamage(tower: TowerInstance, levelOverride?: number): number {
     const def = TOWERS_BY_ID[tower.type];
-    const levelMult = Math.pow(1.42, tower.level - 1);
+    const lv = levelOverride ?? tower.level;
+    const levelMult = Math.pow(1.42, lv - 1);
     const metaMult = 1 + this.meta.upgrades.turretDamage * 0.14;
     const synMult = this.getSynergyMultiplier(tower);
     return Math.round(def.damage * levelMult * metaMult * synMult);
   }
 
-  public getTowerFireRate(tower: TowerInstance): number {
+  public getTowerFireRate(tower: TowerInstance, levelOverride?: number): number {
     const def = TOWERS_BY_ID[tower.type];
-    const levelMult = 1 + (tower.level - 1) * 0.12;
+    const lv = levelOverride ?? tower.level;
+    const levelMult = 1 + (lv - 1) * 0.12;
     const metaMult = 1 + this.meta.upgrades.fireRate * 0.08;
     return def.fireRate * levelMult * metaMult;
   }
 
-  public getTowerRange(tower: TowerInstance): number {
+  public getTowerRange(tower: TowerInstance, levelOverride?: number): number {
     const def = TOWERS_BY_ID[tower.type];
-    return def.range + (tower.level - 1) * 0.22;
+    const lv = levelOverride ?? tower.level;
+    return def.range + (lv - 1) * 0.22;
+  }
+
+  public getPreviewDamage(type: TowerTypeId, x: number, z: number): { damage: number; synPct: number } {
+    const def = TOWERS_BY_ID[type];
+    const neighbors = this.getNeighborCount(x, z);
+    const perNeighbor = type === 'prism' ? 0.15 : type === 'pulse' ? 0.1 : 0.08;
+    const synMult = 1 + neighbors * perNeighbor;
+    const metaMult = 1 + this.meta.upgrades.turretDamage * 0.14;
+    return {
+      damage: Math.round(def.damage * metaMult * synMult),
+      synPct: Math.round((synMult - 1) * 100),
+    };
   }
 
   public getTowerAt(x: number, z: number): TowerInstance | undefined {
@@ -308,6 +324,14 @@ export class GameSimulation {
       });
     }
 
+    if (waveNum >= 3 && waveNum % 3 === 0) {
+      queue.push({
+        delay: 0.9,
+        type: 'cache',
+        laneIndex: waveNum % activeLanes.length,
+      });
+    }
+
     if (isBossWave) {
       queue.push({
         delay: 1.1,
@@ -333,7 +357,20 @@ export class GameSimulation {
       cube: { hp: 36, speed: 1.35, gold: 13, shards: 0, hearts: 1 },
       octa: { hp: 23, speed: 2.05, gold: 11, shards: 0, hearts: 1 },
       dodeca: { hp: 96, speed: 0.88, gold: 28, shards: 0, hearts: 2 },
-      boss: { hp: 380, speed: 0.72, gold: 120, shards: Math.max(3, Math.round((3 + this.wave * 0.45) * shardMult)), hearts: 5 },
+      cache: {
+        hp: 68,
+        speed: 1.85,
+        gold: 85,
+        shards: Math.max(1, Math.round(1.5 * shardMult)),
+        hearts: 1,
+      },
+      boss: {
+        hp: 380,
+        speed: 0.72,
+        gold: 120,
+        shards: Math.max(3, Math.round((3 + this.wave * 0.45) * shardMult)),
+        hearts: 5,
+      },
     };
 
     const s = specs[type];
@@ -453,6 +490,7 @@ export class GameSimulation {
         const dist = Math.hypot(target.x - GRID_CENTER, target.z - GRID_CENTER);
         this.projectiles.push({
           id: this.nextId++,
+          sourceTowerId: null,
           fromX: GRID_CENTER,
           fromY: tierHeight,
           fromZ: GRID_CENTER,
@@ -479,16 +517,55 @@ export class GameSimulation {
     for (const t of this.towers) {
       t.cooldown = Math.max(0, t.cooldown - dt);
       t.recoil = Math.max(0, t.recoil - dt * 5);
+      const def = TOWERS_BY_ID[t.type];
       const range = this.getTowerRange(t);
+
+      // True 360-degree Pulse AoE tower: hits ALL enemies in range simultaneously
+      if (def.pulseAoe) {
+        if (t.cooldown <= 0) {
+          const r2 = range * range;
+          const hits: EnemyInstance[] = [];
+          for (const e of this.enemies) {
+            const dx = e.x - t.x;
+            const dz = e.z - t.z;
+            if (dx * dx + dz * dz <= r2) hits.push(e);
+          }
+          if (hits.length > 0) {
+            const dmg = this.getTowerDamage(t);
+            for (const e of hits) {
+              this.damageEnemy(e, dmg, 0, 0, t.id);
+            }
+            this.splashQueue.push({
+              x: t.x,
+              z: t.z,
+              radius: range,
+              color: def.color,
+            });
+            this.particleQueue.push({
+              x: t.x,
+              y: 0.55,
+              z: t.z,
+              color: def.accentColor,
+              count: 8,
+              scale: 0.85,
+            });
+            t.cooldown = 1 / this.getTowerFireRate(t);
+            t.recoil = 1;
+            this.soundQueue.push('pulse');
+          }
+        }
+        continue;
+      }
+
       const target = this.pickTarget(t.x, t.z, range, t.targetMode);
       if (target) {
         t.aimAngle = Math.atan2(target.x - t.x, target.z - t.z);
         if (t.cooldown <= 0) {
-          const def = TOWERS_BY_ID[t.type];
           const dist = Math.hypot(target.x - t.x, target.z - t.z);
           const dur = Math.max(0.1, dist / def.projectileSpeed);
           this.projectiles.push({
             id: this.nextId++,
+            sourceTowerId: t.id,
             fromX: t.x,
             fromY: 0.65 + (t.level - 1) * 0.08,
             fromZ: t.z,
@@ -593,7 +670,7 @@ export class GameSimulation {
         const dx = e.x - p.targetX;
         const dz = e.z - p.targetZ;
         if (dx * dx + dz * dz <= r2) {
-          this.damageEnemy(e, p.damage, p.slowFactor, p.slowDuration);
+          this.damageEnemy(e, p.damage, p.slowFactor, p.slowDuration, p.sourceTowerId);
         }
       }
       this.splashQueue.push({
@@ -613,7 +690,7 @@ export class GameSimulation {
     } else {
       const target = this.enemies.find((e) => e.id === p.targetId);
       if (target) {
-        this.damageEnemy(target, p.damage, p.slowFactor, p.slowDuration);
+        this.damageEnemy(target, p.damage, p.slowFactor, p.slowDuration, p.sourceTowerId);
       }
       this.particleQueue.push({
         x: p.targetX,
@@ -630,7 +707,8 @@ export class GameSimulation {
     e: EnemyInstance,
     damage: number,
     slowFactor: number,
-    slowDuration: number
+    slowDuration: number,
+    sourceTowerId: number | null = null
   ): void {
     e.hp -= damage;
     e.hitFlash = 1;
@@ -642,6 +720,10 @@ export class GameSimulation {
       const idx = this.enemies.indexOf(e);
       if (idx !== -1) {
         this.enemies.splice(idx, 1);
+        if (sourceTowerId !== null) {
+          const src = this.towers.find((t) => t.id === sourceTowerId);
+          if (src) src.kills += 1;
+        }
         this.gold += e.goldValue;
         if (e.shardValue > 0) {
           this.grantShards(e.shardValue);
@@ -653,13 +735,15 @@ export class GameSimulation {
           color:
             e.type === 'boss'
               ? PALETTE.enemyBoss
+              : e.type === 'cache'
+              ? PALETTE.enemyCache
               : e.type === 'dodeca'
               ? PALETTE.enemyDodeca
               : e.type === 'octa'
               ? PALETTE.enemyOcta
               : PALETTE.enemyCube,
-          count: e.type === 'boss' ? 22 : 9,
-          scale: e.type === 'boss' ? 1.5 : 0.9,
+          count: e.type === 'boss' ? 22 : e.type === 'cache' ? 16 : 9,
+          scale: e.type === 'boss' ? 1.5 : e.type === 'cache' ? 1.2 : 0.9,
         });
         this.soundQueue.push('kill');
         this.onStateChanged();
