@@ -62,6 +62,9 @@ export class PastelScene {
   private splashRings: SplashRing[] = [];
 
   private hoverMesh: THREE.Mesh;
+  private ghostGroup = new THREE.Group();
+  private ghostType: TowerTypeId | null = null;
+  private ghostValid = true;
   private rangeRing: THREE.Mesh;
   private rangeDisc: THREE.Mesh;
   private selectedRing: THREE.Mesh;
@@ -95,13 +98,13 @@ export class PastelScene {
   private hpBgGeo = new THREE.PlaneGeometry(0.62, 0.1);
   private hpFillGeo = new THREE.PlaneGeometry(0.56, 0.065);
 
-  private onTileTap: (coord: GridCoord) => void;
+  private onTileTap: (coord: GridCoord, pointerType: string) => void;
   private onTileHover: (coord: GridCoord | null) => void;
 
   constructor(
     container: HTMLElement,
     callbacks: {
-      onTileTap: (coord: GridCoord) => void;
+      onTileTap: (coord: GridCoord, pointerType: string) => void;
       onTileHover: (coord: GridCoord | null) => void;
     }
   ) {
@@ -154,6 +157,9 @@ export class PastelScene {
     );
     this.hoverMesh.visible = false;
     this.scene.add(this.hoverMesh);
+
+    this.ghostGroup.visible = false;
+    this.scene.add(this.ghostGroup);
 
     // Soft range ring + subtle translucent disc
     const ringGeo = new THREE.RingGeometry(0.955, 1.0, 56);
@@ -701,6 +707,51 @@ export class PastelScene {
     }
   }
 
+  private rebuildGhost(type: TowerTypeId, valid: boolean): void {
+    if (this.ghostType === type && this.ghostValid === valid && this.ghostGroup.children.length > 0) {
+      return;
+    }
+    this.ghostType = type;
+    this.ghostValid = valid;
+    while (this.ghostGroup.children.length > 0) {
+      this.ghostGroup.remove(this.ghostGroup.children[0]);
+    }
+    const mat = new THREE.MeshStandardMaterial({
+      color: valid ? PALETTE.highlightValid : PALETTE.highlightInvalid,
+      transparent: true,
+      opacity: 0.58,
+      roughness: 0.65,
+      depthWrite: false,
+    });
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.16, 0.72), mat);
+    plinth.position.y = 0.08;
+    this.ghostGroup.add(plinth);
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.4, 0.52), mat);
+    body.position.y = 0.36;
+    this.ghostGroup.add(body);
+
+    if (type === 'dart') {
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.42, 8), mat);
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.set(0, 0.68, 0.22);
+      this.ghostGroup.add(barrel);
+    } else if (type === 'mortar') {
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.42, 10), mat);
+      tube.rotation.x = Math.PI / 4.2;
+      tube.position.set(0, 0.72, 0.08);
+      this.ghostGroup.add(tube);
+    } else if (type === 'frost') {
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), mat);
+      crystal.position.y = 0.86;
+      this.ghostGroup.add(crystal);
+    } else {
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.48, 6), mat);
+      spire.position.y = 0.8;
+      this.ghostGroup.add(spire);
+    }
+  }
+
   public setHover(
     coord: GridCoord | null,
     selectedBuildType: TowerTypeId | null,
@@ -708,6 +759,7 @@ export class PastelScene {
   ): void {
     if (!coord || !selectedBuildType) {
       this.hoverMesh.visible = false;
+      this.ghostGroup.visible = false;
       return;
     }
     const { wx, wz } = gridToWorld(coord.x, coord.z);
@@ -717,10 +769,12 @@ export class PastelScene {
     );
     this.hoverMesh.visible = true;
 
-    if (canBuild) {
-      const def = TOWERS_BY_ID[selectedBuildType];
-      this.showRangeRing(coord.x, coord.z, def.range);
-    }
+    this.rebuildGhost(selectedBuildType, canBuild);
+    this.ghostGroup.position.set(wx, 0.14, wz);
+    this.ghostGroup.visible = true;
+
+    const def = TOWERS_BY_ID[selectedBuildType];
+    this.showRangeRing(coord.x, coord.z, def.range);
   }
 
   public showRangeRing(gx: number, gz: number, radius: number): void {
@@ -1087,7 +1141,7 @@ export class PastelScene {
 
       if (wasTap) {
         const tile = this.pickTile(e.clientX, e.clientY);
-        if (tile) this.onTileTap(tile);
+        if (tile) this.onTileTap(tile, e.pointerType);
       }
       if (this.activePointers.size === 0) {
         this.dragStart = null;

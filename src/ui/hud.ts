@@ -19,6 +19,8 @@ export interface HudCallbacks {
   onCycleTarget: (towerId: number) => void;
   onSellTower: (towerId: number) => void;
   onCloseInspector: () => void;
+  onConfirmBuild: () => void;
+  onCancelBuild: () => void;
   onBuyMeta: (id: MetaUpgradeId) => void;
   onNewRun: () => void;
   onExportSave: () => void;
@@ -74,6 +76,12 @@ export class GameHud {
   private inspTarget = document.getElementById('insp-target') as HTMLButtonElement;
   private inspSell = document.getElementById('insp-sell') as HTMLButtonElement;
   private inspClose = document.getElementById('insp-close') as HTMLButtonElement;
+
+  private buildConfirmEl = document.getElementById('build-confirm')!;
+  private bcName = document.getElementById('bc-name')!;
+  private bcMeta = document.getElementById('bc-meta')!;
+  private bcPlace = document.getElementById('bc-place') as HTMLButtonElement;
+  private bcCancel = document.getElementById('bc-cancel') as HTMLButtonElement;
 
   private workshopDialog = document.getElementById('workshop-dialog') as HTMLDialogElement;
   private workshopClose = document.getElementById('workshop-close') as HTMLButtonElement;
@@ -168,6 +176,8 @@ export class GameHud {
     this.inspSell.addEventListener('click', () => {
       if (this.inspectedTowerId !== null) this.callbacks.onSellTower(this.inspectedTowerId);
     });
+    this.bcPlace.addEventListener('click', () => this.callbacks.onConfirmBuild());
+    this.bcCancel.addEventListener('click', () => this.callbacks.onCancelBuild());
 
     this.btnExport.addEventListener('click', () => this.callbacks.onExportSave());
     this.btnImport.addEventListener('click', () => this.callbacks.onImportSave());
@@ -196,6 +206,29 @@ export class GameHud {
   public setInspectedTower(towerId: number | null, sim: GameSimulation): void {
     this.inspectedTowerId = towerId;
     this.renderInspector(sim);
+  }
+
+  public setBuildPreview(
+    preview: { x: number; z: number; type: TowerTypeId } | null,
+    sim: GameSimulation
+  ): void {
+    if (!preview) {
+      this.buildConfirmEl.classList.add('hidden');
+      return;
+    }
+    const def = TOWERS_BY_ID[preview.type];
+    const neighbors = sim.getNeighborCount(preview.x, preview.z);
+    const synPct = neighbors * (preview.type === 'prism' ? 15 : 8);
+    const canAfford = sim.gold >= def.cost;
+
+    this.bcName.textContent = def.name;
+    this.bcMeta.textContent =
+      synPct > 0
+        ? `Synergy +${synPct}% · Tap tile again to build`
+        : `${def.tagline} · Tap tile again to build`;
+    this.bcPlace.textContent = `Place ◆${def.cost}`;
+    this.bcPlace.disabled = !canAfford;
+    this.buildConfirmEl.classList.remove('hidden');
   }
 
   public isModalOpen(): boolean {

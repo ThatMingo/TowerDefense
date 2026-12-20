@@ -277,6 +277,49 @@ button.pill:active:not(:disabled) {
   display: none;
 }
 
+/* Mobile Touch Build Preview Confirm Bar */
+.build-confirm {
+  position: fixed;
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 96px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(356px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--sage);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(10px);
+  z-index: 12;
+}
+
+.build-confirm.hidden {
+  display: none;
+}
+
+.bc-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.bc-name {
+  font-size: 14px;
+  font-weight: 750;
+  color: var(--ink);
+}
+
+.bc-meta {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .inspector-head {
   display: flex;
   justify-content: space-between;
