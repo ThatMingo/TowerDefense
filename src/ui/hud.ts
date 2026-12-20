@@ -25,6 +25,34 @@ export interface HudCallbacks {
   onImportSave: () => void;
 }
 
+const TOWER_ICONS: Record<TowerTypeId, string> = {
+  dart: `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+    <rect x="7" y="25" width="22" height="6" rx="2" fill="#E5DAC8"/>
+    <rect x="10" y="13" width="16" height="13" rx="2" fill="#FAF5EB" stroke="#D8CCB9" stroke-width="1.2"/>
+    <rect x="10" y="20" width="16" height="3" fill="#DF957E"/>
+    <rect x="13" y="8" width="10" height="6" rx="1.5" fill="#DBB782"/>
+    <rect x="20" y="9.5" width="9" height="3" rx="1.5" fill="#DF957E"/>
+  </svg>`,
+  mortar: `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+    <rect x="7" y="25" width="22" height="6" rx="2" fill="#E5DAC8"/>
+    <rect x="10" y="14" width="16" height="12" rx="2" fill="#DF957E"/>
+    <rect x="10" y="11" width="4" height="4" rx="1" fill="#DF957E"/>
+    <rect x="22" y="11" width="4" height="4" rx="1" fill="#DF957E"/>
+    <path d="M16 15 L24 7 L28 11 L20 19 Z" fill="#C97D67"/>
+    <circle cx="26" cy="9" r="2.2" fill="#F6E2DA"/>
+  </svg>`,
+  frost: `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+    <rect x="7" y="25" width="22" height="6" rx="2" fill="#E5DAC8"/>
+    <rect x="11" y="15" width="14" height="11" rx="2" fill="#95AEC2"/>
+    <polygon points="18,4 24,11 18,17 12,11" fill="#DDE8F0" stroke="#7F9CB3" stroke-width="1.2"/>
+  </svg>`,
+  prism: `<svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+    <rect x="7" y="25" width="22" height="6" rx="2" fill="#E5DAC8"/>
+    <polygon points="18,9 25,26 11,26" fill="#9EB9A1"/>
+    <polygon points="18,3 22,8 18,12 14,8" fill="#E5F0E6" stroke="#7C9A80" stroke-width="1.1"/>
+  </svg>`,
+};
+
 export class GameHud {
   private hudHearts = document.getElementById('hud-hearts')!;
   private hudWave = document.getElementById('hud-wave')!;
@@ -102,8 +130,9 @@ export class GameHud {
       btn.type = 'button';
       btn.className = 'dock-card';
       btn.dataset.tower = def.id;
+      btn.title = `${def.name} — ${def.tagline}`;
       btn.innerHTML = `
-        <span class="dock-swatch" style="background:${def.color}; border-color:${def.accentColor}"></span>
+        <span class="dock-icon">${TOWER_ICONS[def.id]}</span>
         <span class="dock-name">${def.name}</span>
         <span class="dock-cost">◆ ${def.cost}</span>
       `;
@@ -169,6 +198,10 @@ export class GameHud {
     this.renderInspector(sim);
   }
 
+  public isModalOpen(): boolean {
+    return this.workshopDialog.open || this.gameoverDialog.open;
+  }
+
   public showGameOver(sim: GameSimulation): void {
     this.goSummary.textContent = `Reached Wave ${sim.wave} · Earned ★ ${sim.runShardsEarned} Shards`;
     if (!this.gameoverDialog.open) this.gameoverDialog.showModal();
@@ -190,13 +223,20 @@ export class GameHud {
     this.hudShards.textContent = `${sim.meta.shards.toLocaleString()}`;
 
     this.btnWaveAction.disabled = sim.waveActive || sim.gameOver;
-    this.btnWaveAction.textContent = sim.waveActive
-      ? `In Progress`
-      : sim.wave === 0
-      ? `Start Wave 1`
-      : `Send Wave ${sim.wave + 1}`;
+    if (sim.waveActive) {
+      this.btnWaveAction.textContent = `In Progress`;
+    } else if (sim.wave === 0) {
+      this.btnWaveAction.textContent = `Start Wave 1`;
+    } else if (sim.autoWave && sim.autoWaveCooldown > 0) {
+      this.btnWaveAction.textContent = `Wave ${sim.wave + 1} (${Math.ceil(sim.autoWaveCooldown)}s)`;
+    } else {
+      this.btnWaveAction.textContent = `Send Wave ${sim.wave + 1}`;
+    }
 
     this.btnSpeed.textContent = `${sim.speed}×`;
+    this.btnSpeed.classList.toggle('speed-2', sim.speed === 2);
+    this.btnSpeed.classList.toggle('speed-3', sim.speed === 3);
+
     this.btnAuto.setAttribute('aria-pressed', String(sim.autoWave));
     this.btnAuto.classList.toggle('active', sim.autoWave);
     this.btnSound.setAttribute('aria-pressed', String(soundEnabled));
@@ -236,11 +276,11 @@ export class GameHud {
     this.inspName.textContent = def.name;
     this.inspMeta.textContent = `Lv ${tower.level} · Synergy +${synPct}%`;
     this.inspStats.textContent = `DMG ${dmg} · SPD ${rate.toFixed(1)}/s · RNG ${range.toFixed(1)}`;
-    this.inspUpgrade.textContent = `Upgrade (◆ ${upgCost})`;
+    this.inspUpgrade.textContent = `Upgrade ◆${upgCost}`;
     this.inspUpgrade.disabled = sim.gold < upgCost;
     this.inspTarget.textContent =
       tower.targetMode === 'first' ? 'First' : tower.targetMode === 'strong' ? 'Strong' : 'Close';
-    this.inspSell.textContent = `Sell (+${refund})`;
+    this.inspSell.textContent = `Sell +${refund}`;
 
     this.inspector.classList.remove('hidden');
   }

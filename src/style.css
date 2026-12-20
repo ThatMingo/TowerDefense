@@ -1,15 +1,15 @@
 :root {
-  --bg: #f4efe6;
-  --surface: rgba(252, 249, 243, 0.92);
-  --surface-solid: #fcf9f3;
-  --border: #e5dccd;
+  --bg: #f7f1e7;
+  --surface: rgba(253, 250, 245, 0.94);
+  --surface-solid: #fdfaf5;
+  --border: #e5dbcb;
   --ink: #4a4239;
   --ink-muted: #8a7f72;
-  --terracotta: #d98f79;
-  --terracotta-dark: #c47761;
+  --terracotta: #db8c74;
+  --terracotta-dark: #c5745c;
   --sage: #8da892;
   --gold: #cfa35a;
-  --shadow: 0 8px 24px rgba(105, 89, 68, 0.1);
+  --shadow: 0 10px 28px rgba(105, 89, 68, 0.11);
   --shadow-sm: 0 3px 10px rgba(105, 89, 68, 0.08);
   --radius-pill: 999px;
   --radius-card: 18px;
@@ -89,6 +89,7 @@ body {
   font-size: 14px;
   font-weight: 650;
   letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
 .pill-label {
@@ -114,7 +115,7 @@ body {
 }
 
 .shard-dot {
-  color: #8da3b8;
+  color: #829cb3;
 }
 
 button.pill {
@@ -146,7 +147,7 @@ button.pill:active:not(:disabled) {
 /* Playback Controls */
 .hud-controls {
   position: fixed;
-  top: calc(max(12px, env(safe-area-inset-top)) + 50px);
+  top: calc(max(12px, env(safe-area-inset-top)) + 48px);
   right: max(12px, env(safe-area-inset-right));
   display: flex;
   gap: 6px;
@@ -162,17 +163,29 @@ button.pill:active:not(:disabled) {
   background: var(--surface);
   color: var(--ink-muted);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 700;
   cursor: pointer;
   box-shadow: var(--shadow-sm);
   backdrop-filter: blur(8px);
-  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
 }
 
 .ctrl-btn.active {
-  background: #e9f0ea;
-  border-color: #c2d4c5;
-  color: #4a6650;
+  background: #e7f0e8;
+  border-color: #bfd4c3;
+  color: #46654d;
+}
+
+.ctrl-btn.speed-2 {
+  background: #f8eed9;
+  border-color: #e4cc9a;
+  color: #8f6724;
+}
+
+.ctrl-btn.speed-3 {
+  background: #f6e2db;
+  border-color: #e2b5a6;
+  color: #9f523c;
 }
 
 .ctrl-btn:active {
@@ -182,7 +195,7 @@ button.pill:active:not(:disabled) {
 /* Bottom Turret Dock */
 .hud-dock {
   position: fixed;
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: max(12px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   z-index: 10;
@@ -192,7 +205,7 @@ button.pill:active:not(:disabled) {
 .dock-items {
   display: flex;
   gap: 8px;
-  padding: 8px;
+  padding: 7px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 22px;
@@ -204,12 +217,12 @@ button.pill:active:not(:disabled) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  min-width: 78px;
-  padding: 8px 10px;
+  gap: 2px;
+  min-width: 82px;
+  padding: 6px 10px 7px;
   border-radius: 15px;
   border: 1.5px solid transparent;
-  background: rgba(244, 239, 230, 0.72);
+  background: rgba(244, 238, 227, 0.72);
   color: var(--ink);
   cursor: pointer;
   transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
@@ -219,18 +232,18 @@ button.pill:active:not(:disabled) {
   border-color: var(--terracotta);
   background: #fffdf9;
   transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(219, 140, 116, 0.18);
 }
 
 .dock-card.unaffordable {
-  opacity: 0.55;
+  opacity: 0.52;
 }
 
-.dock-swatch {
-  width: 24px;
-  height: 24px;
-  border-radius: 8px;
-  border: 2px solid;
-  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.06);
+.dock-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
 }
 
 .dock-name {
@@ -245,13 +258,12 @@ button.pill:active:not(:disabled) {
   color: var(--ink-muted);
 }
 
-/* Tower Inspector */
+/* Tower Inspector — docked cleanly on bottom-left on desktop so it never blocks the board */
 .inspector {
   position: fixed;
-  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 104px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(350px, calc(100vw - 24px));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
+  width: min(332px, calc(100vw - 24px));
   padding: 12px 14px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -285,11 +297,11 @@ button.pill:active:not(:disabled) {
 
 .insp-stats {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--ink);
   margin: 8px 0 10px;
   padding: 6px 10px;
-  background: rgba(244, 239, 230, 0.8);
+  background: rgba(244, 238, 227, 0.85);
   border-radius: 10px;
 }
 
@@ -298,8 +310,16 @@ button.pill:active:not(:disabled) {
   gap: 6px;
 }
 
-.inspector-actions button {
-  flex: 1;
+.inspector-actions .btn-primary {
+  flex: 1.45;
+}
+
+.inspector-actions .btn-soft {
+  flex: 0.9;
+}
+
+.inspector-actions .btn-danger {
+  flex: 1.1;
 }
 
 /* Buttons */
@@ -308,11 +328,12 @@ button.pill:active:not(:disabled) {
 .btn-danger,
 .btn-buy {
   height: 36px;
-  padding: 0 12px;
+  padding: 0 11px;
   border-radius: 12px;
   border: 1px solid transparent;
   font-size: 12.5px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: transform 0.1s ease, opacity 0.15s ease;
 }
@@ -529,17 +550,60 @@ dialog.modal-dialog::backdrop {
   justify-content: center;
 }
 
-@media (max-width: 560px) {
-  .pill {
-    height: 36px;
-    padding: 0 11px;
-    font-size: 13px;
+/* Tablet & Mobile Portrait Layout */
+@media (max-width: 960px) {
+  .inspector {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 98px);
   }
-  .dock-card {
-    min-width: 68px;
-    padding: 7px 6px;
+}
+
+@media (max-width: 560px) {
+  .hud-top {
+    gap: 6px;
+  }
+  .hud-group {
+    gap: 5px;
+  }
+  .pill {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+  .pill-sub {
+    display: none;
   }
   .hud-controls {
-    top: calc(max(12px, env(safe-area-inset-top)) + 44px);
+    top: calc(max(12px, env(safe-area-inset-top)) + 42px);
+    gap: 5px;
+  }
+  .ctrl-btn {
+    height: 30px;
+    min-width: 34px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .dock-items {
+    gap: 5px;
+    padding: 6px;
+  }
+  .dock-card {
+    min-width: 72px;
+    padding: 5px 6px 6px;
+  }
+  .dock-name {
+    font-size: 10.5px;
+  }
+  .inspector {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px);
+    padding: 10px 12px;
+  }
+  .btn-primary,
+  .btn-soft,
+  .btn-danger {
+    font-size: 11.5px;
+    padding: 0 8px;
+    height: 34px;
   }
 }

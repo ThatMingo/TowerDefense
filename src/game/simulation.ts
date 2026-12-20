@@ -35,9 +35,16 @@ interface SpawnEntry {
   laneIndex: number;
 }
 
+export interface SplashRingEvent {
+  x: number;
+  z: number;
+  radius: number;
+  color: string;
+}
+
 export class GameSimulation {
   public meta: MetaState;
-  public gold = 320;
+  public gold = 350;
   public hearts = 20;
   public maxHearts = 20;
   public wave = 0;
@@ -52,6 +59,7 @@ export class GameSimulation {
   public enemies: EnemyInstance[] = [];
   public projectiles: ProjectileInstance[] = [];
   public particleQueue: ParticleEvent[] = [];
+  public splashQueue: SplashRingEvent[] = [];
   public soundQueue: SoundEvent[] = [];
 
   public spireCooldown = 0;
@@ -86,15 +94,16 @@ export class GameSimulation {
     }
     this.maxHearts = 20 + this.meta.upgrades.maxHearts * 4;
     this.hearts = this.maxHearts;
-    this.gold = 320 + this.meta.upgrades.startGold * 75;
+    this.gold = 350 + this.meta.upgrades.startGold * 75;
     this.wave = 0;
     this.waveActive = false;
-    this.autoWaveCooldown = 2.5;
+    this.autoWaveCooldown = 0;
     this.gameOver = false;
     this.runShardsEarned = 0;
     this.towers = [];
     this.enemies = [];
     this.projectiles = [];
+    this.splashQueue = [];
     this.spawnQueue = [];
     this.spawnTimer = 0;
     this.spireCooldown = 0;
@@ -355,11 +364,14 @@ export class GameSimulation {
     if (this.gameOver) return;
     const dt = Math.min(rawDt, 0.05) * this.speed;
 
-    // Auto-wave trigger when idle between waves
-    if (!this.waveActive && this.autoWave && this.enemies.length === 0) {
+    // Auto-wave trigger only after Wave 1 has begun (gives player calm setup time at start)
+    if (!this.waveActive && this.autoWave && this.wave > 0 && this.enemies.length === 0) {
+      const prevSec = Math.ceil(this.autoWaveCooldown);
       this.autoWaveCooldown -= dt;
       if (this.autoWaveCooldown <= 0) {
         this.startNextWave();
+      } else if (Math.ceil(this.autoWaveCooldown) !== prevSec) {
+        this.onStateChanged();
       }
     }
 
@@ -526,7 +538,7 @@ export class GameSimulation {
     // Check wave completion
     if (this.waveActive && this.spawnQueue.length === 0 && this.enemies.length === 0) {
       this.waveActive = false;
-      this.autoWaveCooldown = 2.0;
+      this.autoWaveCooldown = 3.0;
 
       // Wave clear bonus
       const goldMult = 1 + this.meta.upgrades.goldGain * 0.12;
@@ -584,6 +596,12 @@ export class GameSimulation {
           this.damageEnemy(e, p.damage, p.slowFactor, p.slowDuration);
         }
       }
+      this.splashQueue.push({
+        x: p.targetX,
+        z: p.targetZ,
+        radius: p.splashRadius,
+        color: p.color,
+      });
       this.particleQueue.push({
         x: p.targetX,
         y: 0.25,

@@ -187,11 +187,13 @@ function loop(now: number): void {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  sim.update(dt);
+  if (!hudInstance.isModalOpen()) {
+    sim.update(dt);
+  }
   while (sim.soundQueue.length > 0) {
     synth.play(sim.soundQueue.shift()!);
   }
-  scene.sync(sim, dt, now / 1000);
+  scene.sync(sim, hudInstance.isModalOpen() ? 0 : dt, now / 1000);
   requestAnimationFrame(loop);
 }
 
